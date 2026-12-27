@@ -158,6 +158,11 @@ async def test_full_agent_run_success(agent, sample_user_profile):
     assert len(final_state["summaries"]) == 5
     assert final_state["email_content"] == "<html>Email Content</html>"
 
+    # format_email arguments are sent to llm, so pass only required profile fields
+    agent.llm_tools.format_email.assert_awaited_once_with(
+        "user-123", "Jane", ["Diabetes"], final_state["summaries"]
+    )
+
     # ensure send_email node triggered side effect
     agent.user_tools.send_email.assert_called_once_with(
         "test@example.com", "Jane's Weekly PubMed Digest", "<html>Email Content</html>"

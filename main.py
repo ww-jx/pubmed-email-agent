@@ -19,11 +19,14 @@ from src.pubmed_email_agent.logger import get_logger
 from src.pubmed_email_agent.tools.llm.client import LLMTools
 from src.pubmed_email_agent.tools.pubmed.client import PubmedTools
 from src.pubmed_email_agent.tools.user.client import UserTools
+from src.pubmed_email_agent.tracing import configure_tracing
 
 logger = get_logger(__name__)
 
 
 async def main():
+    configure_tracing()
+
     user_tools = UserTools(
         db_connection_string, USER_TABLE, FEEDBACK_TABLE, EMAIL_API_KEY, FROM_EMAIL
     )

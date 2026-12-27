@@ -91,6 +91,17 @@ async def test_generate_search_query_invalid_json(llm_tools, caplog):
     assert "Error generating PubMed query" in caplog.text
 
 
+@pytest.mark.asyncio
+async def test_format_email_prompt_includes_name_and_conditions(llm_tools):
+    await llm_tools.format_email("user-123", "Jane", ["Diabetes", "Asthma"], [])
+
+    messages = llm_tools.client.chat.send_async.call_args.kwargs["messages"]
+    prompt = messages[1]["content"]
+
+    assert "Hello Jane" in prompt
+    assert "Diabetes, Asthma" in prompt
+
+
 def _query(html: str) -> dict[str, str]:
     """The query parameters of the first href in a fragment."""
     href = re.search(r'href="([^"]+)"', html).group(1)

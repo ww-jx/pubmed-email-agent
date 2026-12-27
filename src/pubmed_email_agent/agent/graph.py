@@ -370,7 +370,12 @@ class Agent:
         user_profile = state["user_profile"]
         summaries = state["summaries"]
 
-        email_content = await self.llm_tools.format_email(user_profile, summaries)
+        email_content = await self.llm_tools.format_email(
+            user_profile.id,
+            user_profile.first_name,
+            user_profile.conditions,
+            summaries,
+        )
 
         return {"email_content": email_content}
 

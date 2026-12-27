@@ -13,3 +13,6 @@ wheels/
 
 supabase/.branches
 supabase/.temp
+
+# export_traces.py output
+llm_traces.json

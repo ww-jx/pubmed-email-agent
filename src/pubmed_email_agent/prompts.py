@@ -65,8 +65,8 @@ Sign off the email with "The GiraffeGuru Team".
 FORMAT_EMAIL_USER = """
 Please create the email using the following information:
 
-**User Profile:**
-{user_profile}
+**User's Medical Conditions:**
+{conditions}
 
 **Summarized Articles:**
 {summaries_json}

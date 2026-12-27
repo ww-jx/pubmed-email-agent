@@ -23,7 +23,6 @@ from src.pubmed_email_agent.prompts import (
     SUMMARIZE_ARTICLE_SYS,
     SUMMARIZE_ARTICLE_USER,
 )
-from src.pubmed_email_agent.tools.user.client import UserProfile
 
 logger = get_logger(__name__)
 
@@ -146,21 +145,27 @@ class LLMTools:
             return None
 
     @traceable(name="format_email")
-    async def format_email(self, user_profile: UserProfile, summaries: list[Summary]):
+    async def format_email(
+        self,
+        user_id: str,
+        first_name: str,
+        conditions: list[str],
+        summaries: list[Summary],
+    ) -> str | None:
         """
         Formats the email content based on the summary
         """
         try:
             for summary in summaries:
                 summary["rating_links_html"] = self._create_rating_links(
-                    user_profile.id, summary["pmid"]
+                    user_id, summary["pmid"]
                 )
 
             user_content = FORMAT_EMAIL_USER.format(
-                first_name=user_profile.first_name,
-                user_profile=str(user_profile),
+                first_name=first_name,
+                conditions=", ".join(conditions),
                 summaries_json=json.dumps([dict(s) for s in summaries], indent=2),
-                unsubscribe_link=self._create_unsubscribe_link(user_profile.id),
+                unsubscribe_link=self._create_unsubscribe_link(user_id),
             )
 
             response = await self.client.chat.send_async(
@@ -172,8 +177,9 @@ class LLMTools:
             )
 
             return response.choices[0].message.content
+
         except Exception as e:
-            logger.error(f"Error formatting email for {user_profile.id}: {e}")
+            logger.error(f"Error formatting email for {user_id}: {e}")
             return None
 
     @traceable(name="extract_article_intent")
