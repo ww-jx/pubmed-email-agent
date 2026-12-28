@@ -28,7 +28,7 @@ LLM_MODEL = os.getenv("OPENROUTER_MODEL", "")
 PUBMED_EMAIL = os.getenv("PUBMED_EMAIL", "")
 PUBMED_TOOL_NAME = os.getenv("PUBMED_TOOL_NAME", "")
 
-EMAIL_API_KEY = os.getenv("EMAIL_API_KEY", "")
+RESEND_API_KEY = os.getenv("RESEND_API_KEY", "")
 FROM_EMAIL = os.getenv("FROM_EMAIL", "")
 
 

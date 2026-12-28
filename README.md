@@ -14,7 +14,7 @@ graph TD
     A --> C[Agent — LangGraph State Machine]
     C --> D[LLMTools — OpenRouter / LangChain]
     C --> E[PubmedTools — NCBI E-utilities]
-    C --> F[UserTools — SendGrid]
+    C --> F[UserTools — Resend]
     
     G[Supabase Edge Functions] -->|record-feedback| B
     G -->|unsubscribe-user| B
@@ -31,7 +31,7 @@ graph TD
 
 * Python 3.13, LangGraph, LangChain, OpenRouter (`BaseChatOpenAI`)
 * PostgreSQL (Supabase) via SQLAlchemy + asyncpg with Supabase Edge Functions (Deno/TypeScript)
-* NCBI PubMed E-utilities API, SendGrid
+* NCBI PubMed E-utilities API, Resend
 
 ## Quick Start
 
@@ -39,7 +39,7 @@ graph TD
 
 * Python 3.13+
 * `uv` package manager
-* API Keys: OpenRouter, SendGrid, Supabase
+* API Keys: OpenRouter, Resend, Supabase
 
 ### Setup
 

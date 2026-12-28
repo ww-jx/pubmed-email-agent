@@ -15,7 +15,7 @@ dependencies = [
   "openrouter>=0.9.1",
   "pubmedclient @ git+https://github.com/xyberii4/pubmedclient.git@feature/elink",
   "python-dotenv>=1.1.1",
-  "sendgrid>=6.12.5",
+  "resend>=2.61.2",
   "sqlalchemy[asyncio]>=2.0.43",
   "xmltodict>=1.0.2",
 ]

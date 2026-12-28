@@ -1,13 +1,12 @@
-from typing import List, Optional
 from dataclasses import dataclass
+from datetime import date
 
 import markdown2
-from datetime import date
-from sendgrid import SendGridAPIClient
-from sendgrid.helpers.mail import Mail
+import resend
+from resend.exceptions import ResendError
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
-from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 
 from src.pubmed_email_agent.logger import get_logger
 
@@ -32,10 +31,10 @@ class UserProfile:
     country: str
     city: str
     gender: str
-    conditions: List[str]
+    conditions: list[str]
     last_email_date: date | None
     subscribed: bool
-    feedback: Optional[List[UserFeedback]] = None
+    feedback: list[UserFeedback] | None = None
 
 
 class UserTools:
@@ -51,10 +50,10 @@ class UserTools:
         self.user_table = user_table
         self.feedback_table = feedback_table
 
-        self.email_client = SendGridAPIClient(email_api_key)
+        resend.api_key = email_api_key  # sdk only reads key from module
         self.from_email = from_email
 
-    async def get_all_user_ids(self) -> List[str]:
+    async def get_all_user_ids(self) -> list[str]:
         """
         Retrieves list of all user IDs.
         """
@@ -72,7 +71,7 @@ class UserTools:
             logger.error(f"Error fetching all user IDs: {e}")
             return []
 
-    async def get_user_profile(self, user_id: str) -> Optional[UserProfile]:
+    async def get_user_profile(self, user_id: str) -> UserProfile | None:
         """
         Retrieves the profile of a user by their ID and returns a UserProfile object.
         """
@@ -105,24 +104,30 @@ class UserTools:
             logger.warning(f"DB error or invalid format for ID '{user_id}': {e}")
             return None
 
-    def send_email(self, to_email: str, subject: str, body: str) -> bool:
+    def send_email(
+        self, to_email: str, subject: str, body: str, unsubscribe_url: str
+    ) -> bool:
         """
-        Sends an email to the specified recipient.
+        Sends an email to the specified recipient
         """
-        html_content = markdown2.markdown(body)
-
-        message = Mail(
-            from_email=self.from_email,
-            to_emails=to_email,
-            subject=subject,
-            html_content=html_content,
-        )
-
         try:
-            self.email_client.send(message)
+            resend.Emails.send(
+                {
+                    "from": self.from_email,
+                    "to": to_email,
+                    "subject": subject,
+                    "html": markdown2.markdown(body),
+                    # show unsubscribe button in mail client (rfc 8058)
+                    "headers": {
+                        "List-Unsubscribe": f"<{unsubscribe_url}>",
+                        "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+                    },
+                }
+            )
             return True
-        except Exception as e:
-            logger.error(f"Error sending email to {to_email}: {e}")
+        except ResendError as e:
+            # exclude message, as it can contain email addresses
+            logger.error(f"Error sending email: {e.code} {e.error_type}")
             return False
 
     async def update_last_email_date(self, user_id: str) -> bool:
@@ -144,7 +149,7 @@ class UserTools:
             logger.error(f"Error updating last_email_date for user {user_id}: {e}")
             return False
 
-    async def get_user_feedback(self, user_id: str) -> List[UserFeedback]:
+    async def get_user_feedback(self, user_id: str) -> list[UserFeedback]:
         """
         Retrieves feedback for a specific user.
         """

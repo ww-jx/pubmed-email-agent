@@ -27,6 +27,8 @@ def mock_llm_tools():
     tools.generate_search_query = AsyncMock()
     tools.summarize_article = AsyncMock()
     tools.format_email = AsyncMock()
+    tools.create_unsubscribe_url = MagicMock(return_value="https://test.com/unsub")
+    tools.create_email_footer = MagicMock(return_value="<footer>")
     tools.generate_embedding = MagicMock(return_value=[0.1] * 384)
     tools.compute_cosine_similarity = MagicMock(return_value=0.9)
     tools.extract_article_intent = AsyncMock(return_value="intent")
@@ -160,12 +162,15 @@ async def test_full_agent_run_success(agent, sample_user_profile):
 
     # format_email arguments are sent to llm, so pass only required profile fields
     agent.llm_tools.format_email.assert_awaited_once_with(
-        "user-123", "Jane", ["Diabetes"], final_state["summaries"]
+        "Jane", ["Diabetes"], final_state["summaries"]
     )
 
     # ensure send_email node triggered side effect
     agent.user_tools.send_email.assert_called_once_with(
-        "test@example.com", "Jane's Weekly PubMed Digest", "<html>Email Content</html>"
+        "test@example.com",
+        "Jane's Monthly PubMed Digest",
+        "<html>Email Content</html><footer>",
+        "https://test.com/unsub",
     )
 
 

@@ -59,8 +59,7 @@ Your tone MUST be professional, clear, and empathetic. The output must be visual
 - **Use Markdown creatively to structure the content. Employ headings, bold text, bullet points, emojis, and blockquotes to break up text and highlight key information.**
 
 The output must be ONLY the raw, well-structured Markdown content for the email body.
-Do NOT include a subject line.
-Sign off the email with "The GiraffeGuru Team".
+Do NOT include a subject line, sign-off, disclaimer, rating links or unsubscribe link. These are added after your content.
 """
 FORMAT_EMAIL_USER = """
 Please create the email using the following information:
@@ -92,7 +91,6 @@ Please create the email using the following information:
         - A section titled "**The Bottom Line:**" that contains the "Why It Matters" part of the summary. This should be a short, direct sentence.
         - A section titled "**Study Snapshot:**" that presents the "Background," "How The Study Was Done," and "What Researchers Found" parts as a concise, bulleted list.
         - A visually distinct call-out section using a Markdown blockquote (`>`). This section must have the heading "**Why This Matters to You:**" and contain the "What This Could Mean For You" content.
-        - The HTML rating links at the end of the section.
 
 5.  **Questions for Your Doctor:**
     - Use this exact heading: "## Questions for Your Doctor"
@@ -100,13 +98,7 @@ Please create the email using the following information:
     - Introduce the list with a brief sentence.
     - Present the questions as a numbered list.
 
-6.  **Closing and Footer:**
-    - A brief closing remark (e.g., "We hope you found this summary helpful.")
-    - The sign-off: "The GiraffeGuru Team".
-    - A final horizontal rule (`---`).
-    - The full medical disclaimer in smaller or italicized text.
-    - The unsubscribe link ({unsubscribe_link}.
-
+6.  **Closing:** End with a brief closing remark (e.g., "We hope you found this summary helpful.")
 """
 
 EXTRACT_ARTICLE_INTENT = """

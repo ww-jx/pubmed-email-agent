@@ -1,5 +1,6 @@
 import hashlib
 import hmac
+import html
 import json
 import math
 import time
@@ -23,6 +24,7 @@ from src.pubmed_email_agent.prompts import (
     SUMMARIZE_ARTICLE_SYS,
     SUMMARIZE_ARTICLE_USER,
 )
+from src.pubmed_email_agent.templates import EMAIL_FOOTER, MEDICAL_DISCLAIMER
 
 logger = get_logger(__name__)
 
@@ -147,7 +149,6 @@ class LLMTools:
     @traceable(name="format_email")
     async def format_email(
         self,
-        user_id: str,
         first_name: str,
         conditions: list[str],
         summaries: list[Summary],
@@ -156,16 +157,10 @@ class LLMTools:
         Formats the email content based on the summary
         """
         try:
-            for summary in summaries:
-                summary["rating_links_html"] = self._create_rating_links(
-                    user_id, summary["pmid"]
-                )
-
             user_content = FORMAT_EMAIL_USER.format(
                 first_name=first_name,
                 conditions=", ".join(conditions),
                 summaries_json=json.dumps([dict(s) for s in summaries], indent=2),
-                unsubscribe_link=self._create_unsubscribe_link(user_id),
             )
 
             response = await self.client.chat.send_async(
@@ -179,7 +174,7 @@ class LLMTools:
             return response.choices[0].message.content
 
         except Exception as e:
-            logger.error(f"Error formatting email for {user_id}: {e}")
+            logger.error(f"Error formatting email: {e}")
             return None
 
     @traceable(name="extract_article_intent")
@@ -246,6 +241,26 @@ class LLMTools:
 
         return f"{base_url}?{query}"
 
+    def create_unsubscribe_url(self, user_id: str) -> str:
+        return self._signed_link(self.unsubscribe_function_url, {"user_id": user_id})
+
+    def create_email_footer(
+        self, user_id: str, summaries: list[Summary], unsubscribe_url: str
+    ) -> str:
+        """build rating links, sign-off, disclaimer and unsubscribe link as html"""
+
+        article_ratings = "\n".join(
+            f"<p><b>{html.escape(summary['title'])}</b><br>"
+            f"{self._create_rating_links(user_id, summary['pmid'])}</p>"
+            for summary in summaries
+        )
+
+        return EMAIL_FOOTER.format(
+            article_ratings=article_ratings,
+            disclaimer=MEDICAL_DISCLAIMER,
+            unsubscribe_url=unsubscribe_url,
+        )
+
     def _create_rating_links(self, user_id: str, article_id: str) -> str:
         links = [
             f'<a href="{self._signed_link(self.feedback_function_url, {"user_id": user_id, "pmid": article_id, "rating": str(i)})}" '
@@ -253,10 +268,4 @@ class LLMTools:
             for i in range(1, 6)
         ]
 
-        html_string = " ".join(links)
-
-        return f"<b>How relevant was this?</b><br>{html_string}<br><small>(1=Not Relevant, 5=Very Relevant)</small>"
-
-    def _create_unsubscribe_link(self, user_id: str) -> str:
-        url = self._signed_link(self.unsubscribe_function_url, {"user_id": user_id})
-        return f'<a href="{url}">Unsubscribe</a>'
+        return " ".join(links)

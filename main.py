@@ -2,7 +2,6 @@ import asyncio
 
 from src.pubmed_email_agent.agent.graph import Agent
 from src.pubmed_email_agent.config import (
-    EMAIL_API_KEY,
     FEEDBACK_FUNCTION_URL,
     FEEDBACK_TABLE,
     FROM_EMAIL,
@@ -10,6 +9,7 @@ from src.pubmed_email_agent.config import (
     LLM_MODEL,
     PUBMED_EMAIL,
     PUBMED_TOOL_NAME,
+    RESEND_API_KEY,
     UNSUBSCRIBE_FUNCTION_URL,
     USER_TABLE,
     db_connection_string,
@@ -28,7 +28,7 @@ async def main():
     configure_tracing()
 
     user_tools = UserTools(
-        db_connection_string, USER_TABLE, FEEDBACK_TABLE, EMAIL_API_KEY, FROM_EMAIL
+        db_connection_string, USER_TABLE, FEEDBACK_TABLE, RESEND_API_KEY, FROM_EMAIL
     )
     llm_tools = LLMTools(
         client=llm,

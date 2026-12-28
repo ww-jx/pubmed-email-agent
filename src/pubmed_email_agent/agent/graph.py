@@ -15,7 +15,7 @@ logger = get_logger(__name__)
 PUBMED_DATE_FORMAT = "%Y/%m/%d"
 
 # How far back to look for a user who has never been emailed.
-FIRST_RUN_LOOKBACK_DAYS = 7
+FIRST_RUN_LOOKBACK_DAYS = 30
 
 
 class Agent:
@@ -357,7 +357,6 @@ class Agent:
                 title=title,
                 link=link,
                 summary=summary_text,
-                rating_links_html="",
             )
 
             summaries.append(summary)
@@ -371,7 +370,6 @@ class Agent:
         summaries = state["summaries"]
 
         email_content = await self.llm_tools.format_email(
-            user_profile.id,
             user_profile.first_name,
             user_profile.conditions,
             summaries,
@@ -383,11 +381,22 @@ class Agent:
         logger.info("Sending email")
 
         user_profile = state["user_profile"]
-        email_content = state["email_content"]
 
-        subject = f"{user_profile.first_name}'s Weekly PubMed Digest"
+        subject = f"{user_profile.first_name}'s Monthly PubMed Digest"
 
-        success = self.user_tools.send_email(user_profile.email, subject, email_content)
+        # add footer here rather than in state, as langsmith records state and
+        # signed links let anyone act as user
+        unsubscribe_url = self.llm_tools.create_unsubscribe_url(user_profile.id)
+        footer = self.llm_tools.create_email_footer(
+            user_profile.id, state["summaries"], unsubscribe_url
+        )
+
+        success = self.user_tools.send_email(
+            user_profile.email,
+            subject,
+            state["email_content"] + footer,
+            unsubscribe_url,
+        )
 
         if success:
             logger.info(f"Email sent to {user_profile.id}")

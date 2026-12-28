@@ -3,8 +3,11 @@ import time
 from unittest.mock import AsyncMock, MagicMock, patch
 from urllib.parse import parse_qsl, urlparse
 
+import markdown2
 import pytest
 
+from src.pubmed_email_agent.agent.state import Summary
+from src.pubmed_email_agent.templates import MEDICAL_DISCLAIMER
 from src.pubmed_email_agent.tools.llm.client import LLMTools
 
 
@@ -93,7 +96,7 @@ async def test_generate_search_query_invalid_json(llm_tools, caplog):
 
 @pytest.mark.asyncio
 async def test_format_email_prompt_includes_name_and_conditions(llm_tools):
-    await llm_tools.format_email("user-123", "Jane", ["Diabetes", "Asthma"], [])
+    await llm_tools.format_email("Jane", ["Diabetes", "Asthma"], [])
 
     messages = llm_tools.client.chat.send_async.call_args.kwargs["messages"]
     prompt = messages[1]["content"]
@@ -118,12 +121,31 @@ def test_create_rating_links(llm_tools):
     assert "rating=5" in html
 
 
-def test_create_unsubscribe_link(llm_tools):
-    html = llm_tools._create_unsubscribe_link("user-123")
+def test_email_footer_survives_markdown_conversion(llm_tools):
+    """sent html must keep every signed link and disclaimer, whatever llm wrote"""
+    summaries = [
+        Summary(pmid=pmid, title="Effect of _A_ if p<0.05", link="", summary="")
+        for pmid in ["101", "102"]
+    ]
+    unsubscribe_url = llm_tools.create_unsubscribe_url("user-123")
+    footer = llm_tools.create_email_footer("user-123", summaries, unsubscribe_url)
 
-    assert "https://test.com/unsubscribe" in html
-    assert "user_id=user-123" in html
-    assert ">Unsubscribe<" in html
+    sent_html = markdown2.markdown("> body with no links" + footer)
+    links = re.findall(r'href="([^"]+)"', sent_html)
+
+    assert "https://test.com/unsubscribe" in unsubscribe_url
+    assert "user_id=user-123" in unsubscribe_url
+    assert f'<a href="{unsubscribe_url}">Unsubscribe</a>' in sent_html
+    assert MEDICAL_DISCLAIMER in sent_html
+    assert "Effect of _A_ if p&lt;0.05" in sent_html
+
+    ratings = [dict(parse_qsl(urlparse(link).query)) for link in links[:-1]]
+    assert [(r["pmid"], r["rating"]) for r in ratings] == [
+        (pmid, rating) for pmid in ["101", "102"] for rating in "12345"
+    ]
+    for params in ratings:
+        token = params.pop("token")
+        assert llm_tools._sign(params) == token
 
 
 def test_signed_links_reject_tampering(llm_tools):
@@ -151,7 +173,7 @@ def test_signed_links_reject_tampering(llm_tools):
 
 def test_links_carry_an_expiry(llm_tools):
     """A link leaked from a forwarded email has to stop working eventually."""
-    issued = _query(llm_tools._create_unsubscribe_link("user-123"))
+    issued = _query(llm_tools._create_rating_links("user-123", "paper-456"))
 
     assert int(issued["exp"]) > time.time()
 
